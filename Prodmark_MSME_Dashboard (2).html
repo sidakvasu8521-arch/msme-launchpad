@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Prodmark MSME Intelligence Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy:      #0B1F3A;
+    --navy-mid:  #122845;
+    --navy-l:    #1A3A5C;
+    --navy-ll:   #1F4570;
+    --orange:    #E8620A;
+    --orange-l:  #F4884A;
+    --teal:      #0A7EA4;
+    --teal-l:    #14A8D4;
+    --gold:      #F5A623;
+    --gold-l:    #FBBF50;
+    --green:     #27AE60;
+    --green-l:   #2ECC71;
+    --purple:    #8E44AD;
+    --white:     #FFFFFF;
+    --silver:    #B8C8D8;
+    --slate:     #637B8E;
+    --card:      #0F2840;
+    --card2:     #132E4A;
+    --border:    rgba(255,255,255,0.07);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--navy-mid); }
+  ::-webkit-scrollbar-thumb { background: var(--navy-ll); border-radius: 3px; }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--navy-mid);
+    border-bottom: 3px solid var(--orange);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  .brand { display: flex; align-items: center; gap: 1rem; }
+  .brand-logo {
+    width: 36px; height: 36px;
+    background: var(--orange);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 14px;
+    color: #fff; letter-spacing: 0.5px;
+    clip-path: polygon(0 0, 85% 0, 100% 15%, 100% 100%, 15% 100%, 0 85%);
+  }
+  .brand-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 1.5px; }
+  .brand-sub { font-size: 10px; color: var(--silver); letter-spacing: 2px; text-transform: uppercase; margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 1rem; }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(39,174,96,0.15);
+    border: 1px solid rgba(39,174,96,0.3);
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 11px; color: var(--green-l); font-weight: 600;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green-l);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.4; transform:scale(0.7); }
+  }
+  .header-date { font-size: 11px; color: var(--slate); font-family: 'DM Mono', monospace; }
+
+  /* ── NAV TABS ── */
+  .tab-bar {
+    background: var(--navy-mid);
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 0; padding: 0 2rem;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 14px 24px;
+    font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--slate); cursor: pointer; border: none; background: none;
+    border-bottom: 3px solid transparent; transition: all 0.25s; white-space: nowrap;
+    position: relative;
+  }
+  .tab:hover { color: var(--silver); }
+  .tab.active { color: var(--white); border-bottom-color: var(--orange); }
+  .tab-icon { margin-right: 7px; opacity: 0.7; }
+
+  /* ── MAIN LAYOUT ── */
+  .main { padding: 1.5rem 2rem 3rem; max-width: 1600px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.5rem;
+  }
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 22px; }
+  .section-title span { color: var(--orange); }
+  .section-sub { font-size: 12px; color: var(--slate); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 3px; }
+  .filter-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--card); color: var(--silver);
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .filter-btn:hover, .filter-btn.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+  /* ── GRID SYSTEMS ── */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.2rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.2rem; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.2rem; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1.2rem; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; margin-bottom: 1.2rem; }
+
+  /* ── KPI CARD ── */
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1.4rem;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  .kpi-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi-card.orange::before { background: var(--orange); }
+  .kpi-card.teal::before   { background: var(--teal); }
+  .kpi-card.gold::before   { background: var(--gold); }
+  .kpi-card.green::before  { background: var(--green); }
+  .kpi-card.purple::before { background: var(--purple); }
+  .kpi-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--slate); font-weight: 600; margin-bottom: 0.5rem; }
+  .kpi-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 32px; line-height: 1; }
+  .kpi-val.sm { font-size: 24px; }
+  .kpi-change {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; margin-top: 6px;
+    padding: 3px 8px; border-radius: 12px;
+  }
+  .kpi-change.up   { background: rgba(39,174,96,0.15);  color: var(--green-l); }
+  .kpi-change.down { background: rgba(232,98,10,0.15);  color: var(--orange-l); }
+  .kpi-desc { font-size: 11px; color: var(--slate); margin-top: 6px; line-height: 1.4; }
+  .kpi-icon {
+    position: absolute; right: 1.2rem; top: 1.2rem;
+    font-size: 28px; opacity: 0.12;
+  }
+
+  /* ── CHART CARD ── */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    overflow: hidden;
+  }
+  .chart-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .chart-sub { font-size: 10px; color: var(--slate); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 1rem; }
+  .chart-wrap { position: relative; }
+
+  /* ── PROGRESS BAR ── */
+  .prog-row { display: flex; flex-direction: column; gap: 0.9rem; }
+  .prog-item {}
+  .prog-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .prog-name { font-size: 12px; font-weight: 500; color: var(--silver); }
+  .prog-pct  { font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .prog-bar  { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 3px; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+
+  /* ── FUNNEL ── */
+  .funnel-wrap { display: flex; flex-direction: column; gap: 0; }
+  .funnel-stage {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: 8px; margin-bottom: 3px;
+    transition: background 0.2s; cursor: default;
+  }
+  .funnel-stage:hover { background: rgba(255,255,255,0.03); }
+  .funnel-label { font-size: 12px; font-weight: 600; width: 110px; flex-shrink: 0; }
+  .funnel-bar-wrap { flex: 1; height: 32px; background: rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden; position: relative; }
+  .funnel-bar { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 12px; font-size: 11px; font-weight: 700; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .funnel-count { font-size: 11px; color: var(--slate); width: 60px; text-align: right; font-family: 'DM Mono', monospace; }
+  .funnel-conv  { font-size: 10px; color: var(--slate); width: 48px; text-align: right; }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    text-align: left; font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--slate); font-weight: 600; padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 0.75rem 1rem; font-size: 12px; color: var(--silver);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .data-table .val { font-family: 'DM Mono', monospace; color: var(--white); font-weight: 500; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  }
+  .badge.green  { background: rgba(39,174,96,0.18);  color: var(--green-l); }
+  .badge.orange { background: rgba(232,98,10,0.18);  color: var(--orange-l); }
+  .badge.teal   { background: rgba(10,126,164,0.25); color: var(--teal-l); }
+  .badge.gold   { background: rgba(245,166,35,0.18); color: var(--gold-l); }
+
+  /* ── ROI CALCULATOR ── */
+  .roi-wrap { display: flex; flex-direction: column; gap: 1rem; }
+  .roi-input-group { display: flex; flex-direction: column; gap: 4px; }
+  .roi-label { font-size: 11px; color: var(--slate); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .roi-slider { width: 100%; accent-color: var(--orange); cursor: pointer; }
+  .roi-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; color: var(--orange); }
+  .roi-result {
+    background: linear-gradient(135deg, rgba(232,98,10,0.15), rgba(245,166,35,0.08));
+    border: 1px solid rgba(232,98,10,0.25);
+    border-radius: 10px; padding: 1.2rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+  }
+  .roi-res-item { text-align: center; }
+  .roi-res-label { font-size: 10px; color: var(--slate); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .roi-res-val { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; color: var(--green-l); }
+
+  /* ── LEAKAGE HEATMAP ── */
+  .heatmap-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; }
+  .heat-cell {
+    border-radius: 8px; padding: 1rem 0.75rem; text-align: center;
+    transition: transform 0.2s;
+  }
+  .heat-cell:hover { transform: scale(1.03); }
+  .heat-score { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 28px; margin-bottom: 4px; }
+  .heat-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.7); line-height: 1.3; }
+
+  /* ── TIMELINE ── */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-item { display: flex; gap: 1rem; padding-bottom: 1.2rem; position: relative; }
+  .tl-item:not(:last-child)::before {
+    content: ''; position: absolute; left: 15px; top: 32px; bottom: 0;
+    width: 2px; background: var(--border);
+  }
+  .tl-dot {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; font-family: 'Syne', sans-serif;
+  }
+  .tl-body { flex: 1; }
+  .tl-phase { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; margin-bottom: 3px; }
+  .tl-title { font-size: 13px; font-weight: 600; color: var(--white); margin-bottom: 3px; }
+  .tl-desc  { font-size: 11px; color: var(--slate); line-height: 1.5; }
+
+  /* ── CLUSTER MAP ── */
+  .cluster-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem; }
+  .cluster-card {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .cluster-card:hover { border-color: var(--orange); transform: translateY(-2px); }
+  .cluster-phase { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+  .cluster-name  { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .cluster-desc  { font-size: 11px; color: var(--slate); line-height: 1.4; }
+  .cluster-tag   { margin-top: 8px; }
+
+  /* ── PARTNER MATRIX ── */
+  .partner-grid { display: flex; flex-direction: column; gap: 0; }
+  .partner-row {
+    display: grid; grid-template-columns: 160px 1fr 120px;
+    padding: 0.75rem 0; border-bottom: 1px solid var(--border);
+    align-items: center; gap: 1rem;
+  }
+  .partner-row:last-child { border-bottom: none; }
+  .partner-name { font-size: 13px; font-weight: 600; }
+  .partner-benefit { font-size: 11px; color: var(--slate); }
+  .partner-status { text-align: right; }
+
+  /* ── CHANNEL BARS ── */
+  .chan-row { display: flex; flex-direction: column; gap: 0.6rem; }
+  .chan-item { display: flex; align-items: center; gap: 0.75rem; }
+  .chan-name  { font-size: 12px; width: 140px; flex-shrink: 0; font-weight: 500; }
+  .chan-track { flex: 1; height: 28px; background: rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden; }
+  .chan-fill  { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; font-size: 11px; font-weight: 700; transition: width 1.2s ease; }
+  .chan-leads { font-size: 11px; color: var(--slate); width: 50px; text-align: right; font-family: 'DM Mono', monospace; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 1.2rem 0; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1100px) {
+    .grid-4 { grid-template-columns: repeat(2,1fr); }
+    .grid-3 { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 700px) {
+    .grid-4, .grid-3, .grid-2, .grid-2-1, .grid-1-2 { grid-template-columns: 1fr; }
+    .main { padding: 1rem; }
+    .heatmap-grid { grid-template-columns: repeat(3,1fr); }
+    .cluster-grid { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-logo">PM</div>
+    <div>
+      <div class="brand-text">PRODMARK</div>
+      <div class="brand-sub">MSME Intelligence Dashboard</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>Live Analytics</div>
+    <div class="header-date" id="headerDate"></div>
+  </div>
+</header>
+
+<!-- NAV -->
+<div class="tab-bar">
+  <button class="tab active" onclick="switchTab('growth-index')"><span class="tab-icon">📊</span>MSME Growth Index</button>
+  <button class="tab" onclick="switchTab('gtm-funnel')"><span class="tab-icon">🎯</span>GTM Funnel Tracker</button>
+  <button class="tab" onclick="switchTab('roi-dashboard')"><span class="tab-icon">💰</span>Client ROI Dashboard</button>
+</div>
+
+<!-- ─────────── PANEL 1: MSME GROWTH INDEX ─────────── -->
+<div class="main">
+<div class="panel active" id="panel-growth-index">
+
+  <div class="section-header">
+    <div>
+      <div class="section-title">MSME <span>Growth Index</span></div>
+      <div class="section-sub">Annual Industry Benchmarking Report · FY 2023–24</div>
+    </div>
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="setFilter(this,'sector','all')">All Sectors</button>
+      <button class="filter-btn" onclick="setFilter(this,'sector','manufacturing')">Manufacturing</button>
+      <button class="filter-btn" onclick="setFilter(this,'sector','textile')">Textile</button>
+      <button class="filter-btn" onclick="setFilter(this,'sector','pharma')">Pharma</button>
+    </div>
+  </div>
+
+  <!-- KPI Row -->
+  <div class="grid-4">
+    <div class="kpi-card orange">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-label">Avg. EBITDA Margin</div>
+      <div class="kpi-val">14.2%</div>
+      <div class="kpi-change up">▲ 2.1pp YoY</div>
+      <div class="kpi-desc">Post-Prodmark engagement median</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-icon">🔄</div>
+      <div class="kpi-label">Working Capital Days</div>
+      <div class="kpi-val">48<small style="font-size:18px">d</small></div>
+      <div class="kpi-change up">▼ 12 days improved</div>
+      <div class="kpi-desc">Cash conversion cycle reduction</div>
+    </div>
+    <div class="kpi-card gold">
+      <div class="kpi-icon">📦</div>
+      <div class="kpi-label">Inventory Turnover</div>
+      <div class="kpi-val">6.8×</div>
+      <div class="kpi-change up">▲ 1.4× vs baseline</div>
+      <div class="kpi-desc">Industry benchmark: 5.1×</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-icon">💻</div>
+      <div class="kpi-label">Digital Maturity Score</div>
+      <div class="kpi-val">62<small style="font-size:18px">/100</small></div>
+      <div class="kpi-change up">▲ 18pts in 12 months</div>
+      <div class="kpi-desc">ERP adoption + data readiness</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid-2-1">
+    <div class="chart-card">
+      <div class="chart-title">EBITDA Trend — Prodmark Clients vs Industry Avg</div>
+      <div class="chart-sub">Quarterly · FY 2022–24</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="ebitdaChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Supply Chain Resilience Score</div>
+      <div class="chart-sub">By Sector · 0–100 Scale</div>
+      <div class="prog-row" style="margin-top:0.5rem">
+        <div class="prog-item">
+          <div class="prog-meta"><span class="prog-name">Auto Ancillaries (Pune)</span><span class="prog-pct" style="color:var(--green-l)">78</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:78%;background:var(--green)"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-meta"><span class="prog-name">Pharma (Ahmedabad)</span><span class="prog-pct" style="color:var(--teal-l)">71</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:71%;background:var(--teal)"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-meta"><span class="prog-name">Engineering (Rajkot)</span><span class="prog-pct" style="color:var(--orange-l)">64</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:64%;background:var(--orange)"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-meta"><span class="prog-name">Textile (Surat)</span><span class="prog-pct" style="color:var(--gold-l)">58</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:58%;background:var(--gold)"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-meta"><span class="prog-name">Food Processing (UP)</span><span class="prog-pct" style="color:var(--silver)">44</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:44%;background:var(--slate)"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leakage Heatmap -->
+  <div class="chart-card" style="margin-bottom:1.2rem">
+    <div class="chart-title">5 Growth Leakage Heatmap</div>
+    <div class="chart-sub">Severity Score by MSME Segment · Red = Critical, Green = Managed</div>
+    <div class="heatmap-grid" style="margin-top:1rem">
+      <div class="heat-cell" style="background:rgba(232,98,10,0.25);border:1px solid rgba(232,98,10,0.3)">
+        <div class="heat-score" style="color:var(--orange-l)">82</div>
+        <div class="heat-label">Financial Blind Spots</div>
+      </div>
+      <div class="heat-cell" style="background:rgba(245,166,35,0.2);border:1px solid rgba(245,166,35,0.3)">
+        <div class="heat-score" style="color:var(--gold-l)">67</div>
+        <div class="heat-label">Operational Inefficiencies</div>
+      </div>
+      <div class="heat-cell" style="background:rgba(232,98,10,0.18);border:1px solid rgba(232,98,10,0.25)">
+        <div class="heat-score" style="color:var(--orange-l)">74</div>
+        <div class="heat-label">Informal Decision-Making</div>
+      </div>
+      <div class="heat-cell" style="background:rgba(245,166,35,0.15);border:1px solid rgba(245,166,35,0.25)">
+        <div class="heat-score" style="color:var(--gold-l)">61</div>
+        <div class="heat-label">Technology Underutilization</div>
+      </div>
+      <div class="heat-cell" style="background:rgba(39,174,96,0.15);border:1px solid rgba(39,174,96,0.25)">
+        <div class="heat-score" style="color:var(--green-l)">49</div>
+        <div class="heat-label">Scalability Constraints</div>
+      </div>
+    </div>
+    <div style="margin-top:0.75rem;font-size:11px;color:var(--slate)">Higher score = greater severity. Based on diagnostic audits across 140+ MSME clients. FY 2023–24.</div>
+  </div>
+
+  <!-- Bottom row -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Working Capital Efficiency by Revenue Band</div>
+      <div class="chart-sub">Cash Conversion Cycle (Days)</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="wcChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Digital Maturity Distribution</div>
+      <div class="chart-sub">% of MSMEs in each maturity band</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="digitalChart"></canvas></div>
+    </div>
+  </div>
+
+</div><!-- /panel-growth-index -->
+
+<!-- ─────────── PANEL 2: GTM FUNNEL ─────────── -->
+<div class="panel" id="panel-gtm-funnel">
+
+  <div class="section-header">
+    <div>
+      <div class="section-title">GTM <span>Funnel Tracker</span></div>
+      <div class="section-sub">Pipeline Intelligence · Q4 FY 2023–24</div>
+    </div>
+    <div class="filter-row">
+      <button class="filter-btn active">Q4 FY24</button>
+      <button class="filter-btn">Q3 FY24</button>
+      <button class="filter-btn">Full Year</button>
+    </div>
+  </div>
+
+  <!-- GTM KPIs -->
+  <div class="grid-4">
+    <div class="kpi-card orange">
+      <div class="kpi-icon">🎯</div>
+      <div class="kpi-label">Total Leads</div>
+      <div class="kpi-val">847</div>
+      <div class="kpi-change up">▲ 34% QoQ</div>
+      <div class="kpi-desc">Across all acquisition channels</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-icon">🤝</div>
+      <div class="kpi-label">Conversion Rate</div>
+      <div class="kpi-val">18.4%</div>
+      <div class="kpi-change up">▲ 3.2pp vs Q3</div>
+      <div class="kpi-desc">Lead → Signed engagement</div>
+    </div>
+    <div class="kpi-card gold">
+      <div class="kpi-icon">💸</div>
+      <div class="kpi-label">Avg. CAC</div>
+      <div class="kpi-val sm">₹38K</div>
+      <div class="kpi-change up">▼ ₹6K optimized</div>
+      <div class="kpi-desc">Cluster strategy driving CAC down</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-icon">📋</div>
+      <div class="kpi-label">Avg. LTV</div>
+      <div class="kpi-val sm">₹4.2L</div>
+      <div class="kpi-change up">LTV:CAC = 11.1×</div>
+      <div class="kpi-desc">24-month engagement value</div>
+    </div>
+  </div>
+
+  <div class="grid-2-1">
+    <!-- Funnel -->
+    <div class="chart-card">
+      <div class="chart-title">Conversion Funnel — Educate → Demonstrate → Convert</div>
+      <div class="chart-sub">Volume & Drop-off by Stage · Q4 FY24</div>
+      <div class="funnel-wrap" style="margin-top:1rem">
+        <div style="display:grid;grid-template-columns:110px 1fr 60px 48px;gap:0.5rem;padding:0 0 0.4rem 0;font-size:10px;color:var(--slate);letter-spacing:1px;text-transform:uppercase;font-weight:600">
+          <span>Stage</span><span></span><span style="text-align:right">Volume</span><span style="text-align:right">Conv%</span>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label" style="color:var(--orange)">Awareness</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:100%;background:linear-gradient(90deg,var(--orange),var(--orange-l))">Top of Funnel</div></div>
+          <div class="funnel-count">2,840</div>
+          <div class="funnel-conv">—</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label" style="color:var(--orange-l)">Diagnostic</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:80%;background:rgba(232,98,10,0.7)">Free Audit Taken</div></div>
+          <div class="funnel-count">847</div>
+          <div class="funnel-conv" style="color:var(--gold-l)">29.8%</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label" style="color:var(--teal-l)">Pilot</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:55%;background:var(--teal)">Pilot Engaged</div></div>
+          <div class="funnel-count">312</div>
+          <div class="funnel-conv" style="color:var(--teal-l)">36.8%</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label" style="color:var(--gold-l)">Proposal</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:35%;background:var(--gold)">Proposal Sent</div></div>
+          <div class="funnel-count">196</div>
+          <div class="funnel-conv" style="color:var(--gold-l)">62.8%</div>
+        </div>
+        <div class="funnel-stage">
+          <div class="funnel-label" style="color:var(--green-l)">Signed</div>
+          <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:20%;background:var(--green)">Contract Signed</div></div>
+          <div class="funnel-count">156</div>
+          <div class="funnel-conv" style="color:var(--green-l)">79.6%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Channel breakdown -->
+    <div class="chart-card">
+      <div class="chart-title">Leads by Channel</div>
+      <div class="chart-sub">Qualified Lead Volume · Q4</div>
+      <div class="chan-row" style="margin-top:1rem">
+        <div class="chan-item">
+          <div class="chan-name">Banks / NBFCs</div>
+          <div class="chan-track"><div class="chan-fill" style="width:78%;background:var(--orange)">78%</div></div>
+          <div class="chan-leads">248</div>
+        </div>
+        <div class="chan-item">
+          <div class="chan-name">CA Ecosystem</div>
+          <div class="chan-track"><div class="chan-fill" style="width:62%;background:var(--teal)">62%</div></div>
+          <div class="chan-leads">198</div>
+        </div>
+        <div class="chan-item">
+          <div class="chan-name">Ind. Clusters</div>
+          <div class="chan-track"><div class="chan-fill" style="width:55%;background:var(--gold)">55%</div></div>
+          <div class="chan-leads">176</div>
+        </div>
+        <div class="chan-item">
+          <div class="chan-name">Referrals</div>
+          <div class="chan-track"><div class="chan-fill" style="width:42%;background:var(--green)">42%</div></div>
+          <div class="chan-leads">134</div>
+        </div>
+        <div class="chan-item">
+          <div class="chan-name">Digital / LinkedIn</div>
+          <div class="chan-track"><div class="chan-fill" style="width:28%;background:var(--purple)">28%</div></div>
+          <div class="chan-leads">91</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="chart-wrap" style="height:140px"><canvas id="channelChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Persona breakdown table -->
+  <div class="chart-card" style="margin-bottom:1.2rem">
+    <div class="chart-title">Persona Pipeline Breakdown</div>
+    <div class="chart-sub">Performance by Client Segment · Q4 FY24</div>
+    <table class="data-table" style="margin-top:0.75rem">
+      <thead>
+        <tr>
+          <th>Persona</th>
+          <th>Leads</th>
+          <th>Pilots</th>
+          <th>Signed</th>
+          <th>Conv Rate</th>
+          <th>Avg Deal Size</th>
+          <th>Avg LTV</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Traditional Manufacturing Owner</strong><br><span style="font-size:10px;color:var(--slate)">₹25–100 Cr revenue · Family-run</span></td>
+          <td class="val">362</td>
+          <td class="val">138</td>
+          <td class="val">72</td>
+          <td><span class="badge green">19.9%</span></td>
+          <td class="val">₹3.8L</td>
+          <td class="val">₹4.6L</td>
+          <td><span class="badge green">Strong</span></td>
+        </tr>
+        <tr>
+          <td><strong>Growth-Stage MSME Founder</strong><br><span style="font-size:10px;color:var(--slate)">Scaling · Geographic expansion</span></td>
+          <td class="val">284</td>
+          <td class="val">108</td>
+          <td class="val">54</td>
+          <td><span class="badge teal">19.0%</span></td>
+          <td class="val">₹5.2L</td>
+          <td class="val">₹6.1L</td>
+          <td><span class="badge teal">Growing</span></td>
+        </tr>
+        <tr>
+          <td><strong>Export-Oriented MSME</strong><br><span style="font-size:10px;color:var(--slate)">Global chains · Margin-sensitive</span></td>
+          <td class="val">201</td>
+          <td class="val">66</td>
+          <td class="val">30</td>
+          <td><span class="badge orange">14.9%</span></td>
+          <td class="val">₹6.8L</td>
+          <td class="val">₹8.4L</td>
+          <td><span class="badge gold">Developing</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Monthly Lead Volume Trend</div>
+      <div class="chart-sub">Apr 2023 – Mar 2024</div>
+      <div class="chart-wrap" style="height:190px"><canvas id="leadTrendChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Cluster Penetration Map</div>
+      <div class="chart-sub">Active Engagements by Geography</div>
+      <div class="cluster-grid" style="margin-top:0.75rem">
+        <div class="cluster-card">
+          <div class="cluster-phase" style="color:var(--orange)">Phase 1 · Active</div>
+          <div class="cluster-name">Rajkot Engineering</div>
+          <div class="cluster-desc">38 clients · Auto components</div>
+          <div class="cluster-tag"><span class="badge green">78% retention</span></div>
+        </div>
+        <div class="cluster-card">
+          <div class="cluster-phase" style="color:var(--orange)">Phase 1 · Active</div>
+          <div class="cluster-name">Surat Textile</div>
+          <div class="cluster-desc">29 clients · Export fabric</div>
+          <div class="cluster-tag"><span class="badge green">71% retention</span></div>
+        </div>
+        <div class="cluster-card">
+          <div class="cluster-phase" style="color:var(--orange)">Phase 1 · Active</div>
+          <div class="cluster-name">Ahmedabad Pharma</div>
+          <div class="cluster-desc">22 clients · API/generics</div>
+          <div class="cluster-tag"><span class="badge teal">68% retention</span></div>
+        </div>
+        <div class="cluster-card">
+          <div class="cluster-phase" style="color:var(--teal)">Phase 2 · Pilot</div>
+          <div class="cluster-name">Pune Auto Ancillary</div>
+          <div class="cluster-desc">14 clients · Tier-2 OEM</div>
+          <div class="cluster-tag"><span class="badge teal">Onboarding</span></div>
+        </div>
+        <div class="cluster-card">
+          <div class="cluster-phase" style="color:var(--teal)">Phase 2 · Pilot</div>
+          <div class="cluster-name">Nashik Manufacturing</div>
+          <div class="cluster-desc">8 clients · FMCG/Food</div>
+          <div class="cluster-tag"><span class="badge gold">Early stage</span></div>
+        </div>
+        <div class="cluster-card" style="border-style:dashed;opacity:0.6">
+          <div class="cluster-phase" style="color:var(--green)">Phase 3 · Planned</div>
+          <div class="cluster-name">Chennai / Coimbatore</div>
+          <div class="cluster-desc">South India MSME Belt</div>
+          <div class="cluster-tag"><span class="badge orange">Q2 FY25</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panel-gtm-funnel -->
+
+<!-- ─────────── PANEL 3: CLIENT ROI DASHBOARD ─────────── -->
+<div class="panel" id="panel-roi-dashboard">
+
+  <div class="section-header">
+    <div>
+      <div class="section-title">Client <span>ROI Dashboard</span></div>
+      <div class="section-sub">Performance-Linked Consulting Impact · 156 Active Clients</div>
+    </div>
+    <div class="filter-row">
+      <button class="filter-btn active">All Clients</button>
+      <button class="filter-btn">Manufacturing</button>
+      <button class="filter-btn">12-Month View</button>
+    </div>
+  </div>
+
+  <!-- ROI KPIs -->
+  <div class="grid-4">
+    <div class="kpi-card green">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Total Cost Savings</div>
+      <div class="kpi-val sm">₹28.4Cr</div>
+      <div class="kpi-change up">▲ 156 client portfolio</div>
+      <div class="kpi-desc">Avg ₹18.2L per client annually</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-icon">📊</div>
+      <div class="kpi-label">EBITDA Uplift</div>
+      <div class="kpi-val">+12.6%</div>
+      <div class="kpi-change up">▲ vs 10% target</div>
+      <div class="kpi-desc">Median improvement, 12 months</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-icon">⚡</div>
+      <div class="kpi-label">Cash Cycle Improved</div>
+      <div class="kpi-val">−17d</div>
+      <div class="kpi-change up">▲ 26% faster collections</div>
+      <div class="kpi-desc">Avg across all active clients</div>
+    </div>
+    <div class="kpi-card gold">
+      <div class="kpi-icon">🏆</div>
+      <div class="kpi-label">ROI on Consulting Fee</div>
+      <div class="kpi-val">8.4×</div>
+      <div class="kpi-change up">▲ Target was 5×</div>
+      <div class="kpi-desc">Consulting fee vs savings generated</div>
+    </div>
+  </div>
+
+  <div class="grid-1-2">
+    <!-- ROI Calculator -->
+    <div class="chart-card">
+      <div class="chart-title">ROI Estimator</div>
+      <div class="chart-sub">Input Your MSME Profile</div>
+      <div class="roi-wrap" style="margin-top:1rem">
+        <div class="roi-input-group">
+          <div class="roi-label">Annual Revenue</div>
+          <input type="range" class="roi-slider" min="2" max="100" value="40" id="sliderRev" oninput="calcROI()"/>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:11px;color:var(--slate)">₹2 Cr</span>
+            <span class="roi-val" id="valRev">₹40 Cr</span>
+            <span style="font-size:11px;color:var(--slate)">₹100 Cr</span>
+          </div>
+        </div>
+        <div class="roi-input-group">
+          <div class="roi-label">Current EBITDA Margin</div>
+          <input type="range" class="roi-slider" min="4" max="20" value="9" id="sliderEbitda" oninput="calcROI()"/>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:11px;color:var(--slate)">4%</span>
+            <span class="roi-val" id="valEbitda">9%</span>
+            <span style="font-size:11px;color:var(--slate)">20%</span>
+          </div>
+        </div>
+        <div class="roi-input-group">
+          <div class="roi-label">Engagement Duration</div>
+          <input type="range" class="roi-slider" min="6" max="36" value="12" step="6" id="sliderMonths" oninput="calcROI()"/>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:11px;color:var(--slate)">6 mo</span>
+            <span class="roi-val" id="valMonths">12 months</span>
+            <span style="font-size:11px;color:var(--slate)">36 mo</span>
+          </div>
+        </div>
+        <div class="roi-result">
+          <div class="roi-res-item">
+            <div class="roi-res-label">Projected Cost Savings</div>
+            <div class="roi-res-val" id="resSavings">₹3.2 Cr</div>
+          </div>
+          <div class="roi-res-item">
+            <div class="roi-res-label">EBITDA Uplift</div>
+            <div class="roi-res-val" id="resEbitda">+₹2.1 Cr</div>
+          </div>
+          <div class="roi-res-item">
+            <div class="roi-res-label">Est. Consulting Fee</div>
+            <div class="roi-res-val" style="color:var(--gold-l)" id="resFee">₹48L</div>
+          </div>
+          <div class="roi-res-item">
+            <div class="roi-res-label">Return on Fee</div>
+            <div class="roi-res-val" id="resROI">10.6×</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Savings & EBITDA charts -->
+    <div style="display:flex;flex-direction:column;gap:1rem">
+      <div class="chart-card">
+        <div class="chart-title">EBITDA Uplift Distribution — Active Clients</div>
+        <div class="chart-sub">% of Clients by Improvement Band</div>
+        <div class="chart-wrap" style="height:160px"><canvas id="ebitdaDistChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Cost Savings Waterfall</div>
+        <div class="chart-sub">₹ Crore Savings by Category · Avg per Client</div>
+        <div class="chart-wrap" style="height:160px"><canvas id="savingsChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Engagement timeline -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Client Journey — Diagnose → Optimize → Scale</div>
+      <div class="chart-sub">Typical Engagement Timeline & Milestones</div>
+      <div class="timeline" style="margin-top:1rem">
+        <div class="tl-item">
+          <div class="tl-dot" style="background:rgba(232,98,10,0.2);border:2px solid var(--orange);color:var(--orange)">1</div>
+          <div class="tl-body">
+            <div class="tl-phase" style="color:var(--orange)">Week 1–4 · DIAGNOSE</div>
+            <div class="tl-title">Financial Health Audit + Cost Leak Mapping</div>
+            <div class="tl-desc">Working capital assessment, vendor analysis, margin benchmark. Deliverable: Leakage heatmap + quick-win roadmap.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:rgba(10,126,164,0.2);border:2px solid var(--teal);color:var(--teal)">2</div>
+          <div class="tl-body">
+            <div class="tl-phase" style="color:var(--teal)">Month 2–6 · OPTIMIZE</div>
+            <div class="tl-title">Supply Chain Restructuring + EBITDA Enhancement</div>
+            <div class="tl-desc">Vendor renegotiation, inventory reduction, process standardisation. Avg cost saving: 11.4% achieved in phase.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:rgba(39,174,96,0.2);border:2px solid var(--green);color:var(--green)">3</div>
+          <div class="tl-body">
+            <div class="tl-phase" style="color:var(--green)">Month 7–12 · SCALE</div>
+            <div class="tl-title">SOP Deployment + Expansion Feasibility</div>
+            <div class="tl-desc">KPI dashboards live, governance systems embedded. Expansion plan finalised with data-backed feasibility model.</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:rgba(245,166,35,0.2);border:2px solid var(--gold);color:var(--gold)">→</div>
+          <div class="tl-body">
+            <div class="tl-phase" style="color:var(--gold)">Month 13+ · RETAIN & REFER</div>
+            <div class="tl-title">Quarterly Reviews + Referral Activation</div>
+            <div class="tl-desc">Benchmarking reports, founder community access, performance-linked renewal. 74% of clients renew at 12 months.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Top Client Impact Snapshots</div>
+      <div class="chart-sub">Anonymised Case Results · FY 2023–24</div>
+      <table class="data-table" style="margin-top:0.75rem">
+        <thead>
+          <tr><th>Client Type</th><th>Revenue</th><th>Cost Save</th><th>EBITDA Δ</th><th>Cash Cycle</th><th>ROI</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Auto Ancillary<br><span style="font-size:10px;color:var(--slate)">Pune · 18 months</span></td>
+            <td class="val">₹68 Cr</td>
+            <td class="val" style="color:var(--green-l)">₹4.2 Cr</td>
+            <td><span class="badge green">+16.2%</span></td>
+            <td class="val">−22 days</td>
+            <td class="val" style="color:var(--gold-l)">12.4×</td>
+          </tr>
+          <tr>
+            <td>Textile Exporter<br><span style="font-size:10px;color:var(--slate)">Surat · 12 months</span></td>
+            <td class="val">₹44 Cr</td>
+            <td class="val" style="color:var(--green-l)">₹2.1 Cr</td>
+            <td><span class="badge green">+13.8%</span></td>
+            <td class="val">−17 days</td>
+            <td class="val" style="color:var(--gold-l)">9.8×</td>
+          </tr>
+          <tr>
+            <td>Pharma API Mfg.<br><span style="font-size:10px;color:var(--slate)">Ahmedabad · 12 months</span></td>
+            <td class="val">₹82 Cr</td>
+            <td class="val" style="color:var(--green-l)">₹6.8 Cr</td>
+            <td><span class="badge green">+11.4%</span></td>
+            <td class="val">−14 days</td>
+            <td class="val" style="color:var(--gold-l)">14.2×</td>
+          </tr>
+          <tr>
+            <td>Food Processing<br><span style="font-size:10px;color:var(--slate)">Rajkot · 8 months</span></td>
+            <td class="val">₹31 Cr</td>
+            <td class="val" style="color:var(--green-l)">₹1.4 Cr</td>
+            <td><span class="badge teal">+9.1%</span></td>
+            <td class="val">−11 days</td>
+            <td class="val" style="color:var(--gold-l)">7.2×</td>
+          </tr>
+          <tr>
+            <td>Engineering Cluster<br><span style="font-size:10px;color:var(--slate)">Rajkot · 6 months</span></td>
+            <td class="val">₹27 Cr</td>
+            <td class="val" style="color:var(--green-l)">₹0.9 Cr</td>
+            <td><span class="badge orange">+7.6%</span></td>
+            <td class="val">−9 days</td>
+            <td class="val" style="color:var(--gold-l)">5.6×</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:1rem">
+        <div class="chart-title" style="font-size:12px;margin-bottom:8px">Outcome-Based Fee Model Performance</div>
+        <div class="prog-row">
+          <div class="prog-item">
+            <div class="prog-meta"><span class="prog-name">Clients hitting KPI targets</span><span class="prog-pct" style="color:var(--green-l)">83%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:83%;background:var(--green)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-meta"><span class="prog-name">Clients triggering success fee</span><span class="prog-pct" style="color:var(--orange-l)">71%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:71%;background:var(--orange)"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-meta"><span class="prog-name">12-month renewal rate</span><span class="prog-pct" style="color:var(--teal-l)">74%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:74%;background:var(--teal)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panel-roi -->
+
+</div><!-- /main -->
+
+<script>
+// ── Date
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+// ── Tab switching
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  setTimeout(renderCharts, 50);
+}
+
+// ── Filter buttons
+function setFilter(btn, group, val) {
+  btn.closest('.filter-row').querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── Chart defaults
+Chart.defaults.color = '#637B8E';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 11;
+
+const CHART_OPTS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { backgroundColor:'#0F2840', titleColor:'#fff', bodyColor:'#B8C8D8', borderColor:'rgba(255,255,255,0.1)', borderWidth:1, padding:10, cornerRadius:8 } },
+  scales: {
+    x: { grid: { color:'rgba(255,255,255,0.04)' }, ticks: { color:'#637B8E' }, border: { color:'rgba(255,255,255,0.06)' } },
+    y: { grid: { color:'rgba(255,255,255,0.04)' }, ticks: { color:'#637B8E' }, border: { color:'rgba(255,255,255,0.06)' } }
+  }
+};
+
+const charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderCharts() {
+  // EBITDA Trend
+  if (!charts.ebitda && document.getElementById('ebitdaChart')) {
+    const quarters = ['Q1 FY22','Q2','Q3','Q4','Q1 FY23','Q2','Q3','Q4','Q1 FY24','Q2','Q3','Q4'];
+    charts.ebitda = new Chart(document.getElementById('ebitdaChart'), {
+      type:'line',
+      data: {
+        labels: quarters,
+        datasets: [
+          { label:'Prodmark Clients', data:[8.1,8.6,9.2,9.8,10.4,11.1,11.8,12.4,12.9,13.4,13.9,14.2], borderColor:'#E8620A', backgroundColor:'rgba(232,98,10,0.08)', tension:0.4, pointBackgroundColor:'#E8620A', pointRadius:3, borderWidth:2.5, fill:true },
+          { label:'Industry Avg',     data:[7.8,7.9,8.0,8.1,8.3,8.4,8.6,8.8,9.0,9.1,9.3,9.4],         borderColor:'#0A7EA4', backgroundColor:'rgba(10,126,164,0.06)', tension:0.4, pointBackgroundColor:'#0A7EA4', pointRadius:3, borderWidth:2, borderDash:[5,5], fill:true }
+        ]
+      },
+      options: { ...CHART_OPTS, plugins: { ...CHART_OPTS.plugins, legend: { display:true, position:'top', align:'end', labels:{ color:'#B8C8D8', boxWidth:12, font:{size:10} } } }, scales: { ...CHART_OPTS.scales, y: { ...CHART_OPTS.scales.y, ticks: { callback: v => v+'%', color:'#637B8E' } } } }
+    });
+  }
+
+  // WC Chart
+  if (!charts.wc && document.getElementById('wcChart')) {
+    charts.wc = new Chart(document.getElementById('wcChart'), {
+      type:'bar',
+      data: {
+        labels:['₹5–20 Cr','₹20–40 Cr','₹40–60 Cr','₹60–80 Cr','₹80–100 Cr'],
+        datasets: [
+          { label:'Before Prodmark', data:[82,74,68,62,58], backgroundColor:'rgba(99,123,142,0.4)' },
+          { label:'After Prodmark',  data:[64,56,50,46,42], backgroundColor:'rgba(232,98,10,0.7)' }
+        ]
+      },
+      options: { ...CHART_OPTS, plugins: { ...CHART_OPTS.plugins, legend: { display:true, position:'top', align:'end', labels:{ color:'#B8C8D8', boxWidth:10, font:{size:10} } } }, scales: { ...CHART_OPTS.scales, y: { ...CHART_OPTS.scales.y, ticks: { callback:v=>v+'d', color:'#637B8E' } } } }
+    });
+  }
+
+  // Digital Chart
+  if (!charts.digital && document.getElementById('digitalChart')) {
+    charts.digital = new Chart(document.getElementById('digitalChart'), {
+      type:'doughnut',
+      data: {
+        labels:['Digital Leaders (70+)','Developing (50–69)','Basic (30–49)','Laggards (<30)'],
+        datasets:[{ data:[18,34,32,16], backgroundColor:['#27AE60','#0A7EA4','#E8620A','#637B8E'], borderWidth:0, hoverOffset:4 }]
+      },
+      options: { responsive:true, maintainAspectRatio:false, plugins: { legend: { display:true, position:'right', labels:{ color:'#B8C8D8', boxWidth:10, font:{size:10}, padding:8 } }, tooltip: { backgroundColor:'#0F2840', titleColor:'#fff', bodyColor:'#B8C8D8', padding:10, cornerRadius:8 } }, cutout:'65%' }
+    });
+  }
+
+  // Channel pie
+  if (!charts.channel && document.getElementById('channelChart')) {
+    charts.channel = new Chart(document.getElementById('channelChart'), {
+      type:'doughnut',
+      data: {
+        labels:['Banks/NBFCs','CA Ecosystem','Clusters','Referrals','Digital'],
+        datasets:[{ data:[248,198,176,134,91], backgroundColor:['#E8620A','#0A7EA4','#F5A623','#27AE60','#8E44AD'], borderWidth:0 }]
+      },
+      options: { responsive:true, maintainAspectRatio:false, plugins: { legend:{ display:true, position:'right', labels:{ color:'#B8C8D8', boxWidth:10, font:{size:10}, padding:6 } }, tooltip:{ backgroundColor:'#0F2840', titleColor:'#fff', bodyColor:'#B8C8D8', padding:10, cornerRadius:8 } }, cutout:'60%' }
+    });
+  }
+
+  // Lead Trend
+  if (!charts.leadTrend && document.getElementById('leadTrendChart')) {
+    charts.leadTrend = new Chart(document.getElementById('leadTrendChart'), {
+      type:'line',
+      data: {
+        labels:['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'],
+        datasets:[{ data:[42,48,55,61,68,74,82,89,96,108,124,138], borderColor:'#F5A623', backgroundColor:'rgba(245,166,35,0.1)', tension:0.4, fill:true, pointBackgroundColor:'#F5A623', pointRadius:3, borderWidth:2.5 }]
+      },
+      options: { ...CHART_OPTS, scales: { ...CHART_OPTS.scales, y: { ...CHART_OPTS.scales.y, ticks:{ color:'#637B8E' } } } }
+    });
+  }
+
+  // EBITDA distribution
+  if (!charts.ebitdaDist && document.getElementById('ebitdaDistChart')) {
+    charts.ebitdaDist = new Chart(document.getElementById('ebitdaDistChart'), {
+      type:'bar',
+      data: {
+        labels:['<5%','5–8%','8–11%','11–15%','>15%'],
+        datasets:[{ label:'Clients', data:[4,12,38,64,38], backgroundColor:['#637B8E','#0A7EA4','#E8620A','#27AE60','#F5A623'], borderRadius:4 }]
+      },
+      options: { ...CHART_OPTS, scales: { ...CHART_OPTS.scales, y: { ...CHART_OPTS.scales.y, ticks:{ color:'#637B8E' } } } }
+    });
+  }
+
+  // Savings waterfall
+  if (!charts.savings && document.getElementById('savingsChart')) {
+    charts.savings = new Chart(document.getElementById('savingsChart'), {
+      type:'bar',
+      data: {
+        labels:['Supply Chain','Working Capital','Vendor Costs','Process Waste','Logistics','Admin'],
+        datasets:[{ data:[4.8,3.6,2.8,2.1,1.4,0.8], backgroundColor:['rgba(232,98,10,0.8)','rgba(10,126,164,0.8)','rgba(245,166,35,0.8)','rgba(39,174,96,0.8)','rgba(142,68,173,0.8)','rgba(99,123,142,0.6)'], borderRadius:4 }]
+      },
+      options: { ...CHART_OPTS, scales: { ...CHART_OPTS.scales, y: { ...CHART_OPTS.scales.y, ticks:{ callback:v=>'₹'+v+'L', color:'#637B8E' } } } }
+    });
+  }
+}
+
+// ── ROI Calculator
+function calcROI() {
+  const rev     = +document.getElementById('sliderRev').value;
+  const ebitda  = +document.getElementById('sliderEbitda').value;
+  const months  = +document.getElementById('sliderMonths').value;
+
+  document.getElementById('valRev').textContent    = '₹' + rev + ' Cr';
+  document.getElementById('valEbitda').textContent  = ebitda + '%';
+  document.getElementById('valMonths').textContent  = months + ' months';
+
+  const savings      = +(rev * 0.095 * (months/12)).toFixed(1);
+  const ebitdaUplift = +(rev * (ebitda/100) * 0.13 * (months/12)).toFixed(1);
+  const fee          = +(rev * 0.012 * (months/12) * 100).toFixed(0);
+  const roi          = +(((savings + ebitdaUplift) * 100) / fee).toFixed(1);
+
+  document.getElementById('resSavings').textContent = savings >= 1 ? '₹' + savings + ' Cr' : '₹' + (savings*100).toFixed(0) + 'L';
+  document.getElementById('resEbitda').textContent  = '+₹' + ebitdaUplift + ' Cr';
+  document.getElementById('resFee').textContent     = '₹' + fee + 'L';
+  document.getElementById('resROI').textContent     = roi + '×';
+}
+
+// Init
+renderCharts();
+calcROI();
+</script>
+</body>
+</html>
